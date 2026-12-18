@@ -18,8 +18,9 @@ fs.writeFileSync(path.join(dist, "vanilla-modal.cjs"), cjs, "utf8");
 const globalBundle = `(function (global) {\n  "use strict";\n${esm.replace("export function createModalManager", "  function createModalManager").replace(/\n/g, "\n  ")}\n  global.VanillaModal = { createModalManager: createModalManager };\n})(typeof window !== "undefined" ? window : globalThis);\n`;
 fs.writeFileSync(path.join(dist, "vanilla-modal.global.js"), globalBundle, "utf8");
 
-const dts = `export type ModalTheme = "graphite" | "midnight" | "light";
+const dts = `export type ModalTheme = "graphite" | "midnight" | "light" | "sunset" | "ocean" | "minimal";
 export type ModalSize = "sm" | "md" | "lg";
+export type ModalTone = "info" | "success" | "warning" | "error";
 
 export interface ModalAction {
   label: string;
@@ -35,6 +36,8 @@ export interface ModalOptions {
   content?: HTMLElement;
   size?: ModalSize;
   theme?: ModalTheme;
+  tone?: ModalTone;
+  sound?: boolean;
   dismissible?: boolean;
   closeOnEscape?: boolean;
   closeOnBackdrop?: boolean;
@@ -50,6 +53,8 @@ export interface ConfirmOptions extends Omit<ModalOptions, "actions"> {
 
 export interface ModalManagerConfig {
   theme?: ModalTheme;
+  size?: ModalSize;
+  sound?: boolean;
   closeOnEscape?: boolean;
   closeOnBackdrop?: boolean;
   document?: Document;
@@ -60,6 +65,8 @@ export interface ModalManager {
   confirm(options?: ConfirmOptions): Promise<boolean>;
   close(result?: unknown): boolean;
   setTheme(theme: ModalTheme): ModalTheme;
+  setSize(size: ModalSize): ModalSize;
+  setSound(enabled: boolean): boolean;
   destroy(): void;
   readonly isOpen: boolean;
 }
