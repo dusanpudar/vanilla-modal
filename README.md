@@ -22,6 +22,7 @@ A lightweight dialog manager featuring frosted-glass surfaces, SVG status icons,
 - [Overview](#overview)
 - [Features](#features)
 - [Tech Stack](#tech-stack)
+- [Previews](#previews)
 - [Getting Started](#getting-started)
 - [Project Structure](#project-structure)
 - [License & Credits](#license--credits)
@@ -44,6 +45,12 @@ A lightweight dialog manager featuring frosted-glass surfaces, SVG status icons,
 - **Library:** Vanilla JavaScript (`ES2022`), CSS3 Custom Properties
 - **Build & Testing:** Node.js (`>=20`), `node:test`, custom build script (`scripts/build.mjs`)
 - **CI & Hosting:** GitHub Actions (Node 20 & 22), GitHub Pages (`demo/index.html`)
+
+## Previews
+
+<div align="center">
+  <img src=".github/assets/preview.png" width="900" alt="vanilla-modal interactive playground showing frosted-glass confirm dialog and theme switcher">
+</div>
 
 ## Getting Started
 
