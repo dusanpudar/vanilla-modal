@@ -1,13 +1,83 @@
-const VALID_THEMES = new Set(["graphite", "midnight", "light"]);
+const SVG_NS = "http://www.w3.org/2000/svg";
+const VALID_THEMES = new Set(["graphite", "midnight", "light", "sunset", "ocean", "minimal"]);
 const VALID_SIZES = new Set(["sm", "md", "lg"]);
+const VALID_TONES = new Set(["info", "success", "warning", "error"]);
 const FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
+
+const ICON_PATHS = {
+  info: ["M12 16v-4", "M12 8h.01", "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0 -18"],
+  success: ["M5 12l5 5l10 -10"],
+  warning: ["M12 9v4", "M12 17h.01", "M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z"],
+  error: ["M18 6l-12 12", "M6 6l12 12"],
+};
+
+const CHIMES = {
+  info: [[523.25, 0, 0.11]],
+  success: [[523.25, 0, 0.09], [659.25, 0.07, 0.14]],
+  warning: [[440, 0, 0.09], [392, 0.08, 0.14]],
+  error: [[329.63, 0, 0.1], [246.94, 0.09, 0.16]],
+};
+
+let sharedAudioCtx = null;
+
+function playChime(tone) {
+  try {
+    const AudioCtx = typeof window !== "undefined" && (window.AudioContext || window.webkitAudioContext);
+    if (!AudioCtx) return;
+    if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+    if (sharedAudioCtx.state === "suspended" && typeof sharedAudioCtx.resume === "function") {
+      sharedAudioCtx.resume().catch(() => {});
+    }
+    const notes = CHIMES[tone] || CHIMES.info;
+    const now = sharedAudioCtx.currentTime;
+    for (const [freq, offset, dur] of notes) {
+      const osc = sharedAudioCtx.createOscillator();
+      const gain = sharedAudioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now + offset);
+      gain.gain.setValueAtTime(0.0001, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.04, now + offset + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + dur);
+      osc.connect(gain);
+      gain.connect(sharedAudioCtx.destination);
+      osc.start(now + offset);
+      osc.stop(now + offset + dur + 0.02);
+    }
+  } catch (e) { /* audio blocked or unsupported */ }
+}
+
+function createIcon(doc, tone) {
+  const badge = doc.createElement("span");
+  badge.className = "vm-icon-badge";
+  badge.setAttribute("aria-hidden", "true");
+  if (typeof doc.createElementNS !== "function") return badge;
+
+  const svg = doc.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("class", "vm-icon");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "2");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+
+  for (const d of ICON_PATHS[tone] || ICON_PATHS.info) {
+    const path = doc.createElementNS(SVG_NS, "path");
+    path.setAttribute("d", d);
+    svg.appendChild(path);
+  }
+  badge.appendChild(svg);
+  return badge;
+}
 
 export function createModalManager(initialOptions = {}) {
   const doc = initialOptions.document || (typeof document !== "undefined" ? document : null);
   const config = {
     theme: VALID_THEMES.has(initialOptions.theme) ? initialOptions.theme : "graphite",
+    size: VALID_SIZES.has(initialOptions.size) ? initialOptions.size : "md",
     closeOnEscape: initialOptions.closeOnEscape !== false,
     closeOnBackdrop: initialOptions.closeOnBackdrop !== false,
+    sound: Boolean(initialOptions.sound),
   };
 
   let seq = 0;
@@ -18,6 +88,18 @@ export function createModalManager(initialOptions = {}) {
     config.theme = theme;
     if (current) current.overlay.setAttribute("data-vm-theme", theme);
     return theme;
+  }
+
+  function setSize(size) {
+    if (!VALID_SIZES.has(size)) return config.size;
+    config.size = size;
+    if (current) current.dialog.setAttribute("data-vm-size", size);
+    return size;
+  }
+
+  function setSound(enabled) {
+    config.sound = Boolean(enabled);
+    return config.sound;
   }
 
   function close(result) {
@@ -31,7 +113,7 @@ export function createModalManager(initialOptions = {}) {
     entry.overlay.classList.add("is-leaving");
     setTimeout(() => {
       if (entry.overlay.parentNode) entry.overlay.parentNode.removeChild(entry.overlay);
-    }, 190);
+    }, 200);
     if (entry.prevFocus && typeof entry.prevFocus.focus === "function") {
       entry.prevFocus.focus();
     }
@@ -46,7 +128,8 @@ export function createModalManager(initialOptions = {}) {
     const id = ++seq;
     const titleId = `vm-title-${id}`;
     const descId = `vm-desc-${id}`;
-    const size = VALID_SIZES.has(options.size) ? options.size : "md";
+    const size = VALID_SIZES.has(options.size) ? options.size : config.size;
+    const tone = VALID_TONES.has(options.tone) ? options.tone : "info";
     const closeOnEscape = options.closeOnEscape !== undefined ? Boolean(options.closeOnEscape) : config.closeOnEscape;
     const closeOnBackdrop = options.closeOnBackdrop !== undefined ? Boolean(options.closeOnBackdrop) : config.closeOnBackdrop;
     const prevFocus = doc.activeElement || null;
@@ -61,14 +144,20 @@ export function createModalManager(initialOptions = {}) {
     dialog.setAttribute("aria-modal", "true");
     dialog.setAttribute("aria-labelledby", titleId);
     dialog.setAttribute("data-vm-size", size);
+    dialog.setAttribute("data-vm-tone", tone);
 
     const head = doc.createElement("header");
     head.className = "vm-head";
+    const headMain = doc.createElement("div");
+    headMain.className = "vm-head-main";
+    headMain.appendChild(createIcon(doc, tone));
+
     const h2 = doc.createElement("h2");
     h2.className = "vm-title";
     h2.id = titleId;
     h2.textContent = String(options.title || "Dialog");
-    head.appendChild(h2);
+    headMain.appendChild(h2);
+    head.appendChild(headMain);
 
     if (options.dismissible !== false) {
       const xBtn = doc.createElement("button");
@@ -149,6 +238,10 @@ export function createModalManager(initialOptions = {}) {
 
     current = { overlay, dialog, onKey, prevFocus, onClose: options.onClose };
 
+    if (options.sound !== undefined ? Boolean(options.sound) : config.sound) {
+      playChime(tone);
+    }
+
     if (typeof requestAnimationFrame === "function") {
       requestAnimationFrame(() => overlay.classList.add("is-open"));
     } else {
@@ -172,6 +265,7 @@ export function createModalManager(initialOptions = {}) {
         resolve(Boolean(val));
       };
       open({
+        tone: options.danger ? "error" : "warning",
         ...options,
         actions: [
           { label: options.cancelLabel || "Cancel", value: false, onClick: () => done(false) },
@@ -191,6 +285,8 @@ export function createModalManager(initialOptions = {}) {
     confirm,
     close,
     setTheme,
+    setSize,
+    setSound,
     destroy,
     get isOpen() {
       return current !== null;

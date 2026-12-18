@@ -53,6 +53,7 @@ function createMockDocument() {
     documentElement: body,
     activeElement: trigger,
     createElement: (tag) => new MockElement(tag),
+    createElementNS: (_ns, tag) => new MockElement(tag),
     addEventListener: (t, fn) => { (docListeners[t] ||= []).push(fn); },
     removeEventListener: (t, fn) => {
       if (docListeners[t]) docListeners[t] = docListeners[t].filter((f) => f !== fn);
@@ -96,4 +97,19 @@ test("confirm() resolves true on confirm click and false on cancel click", async
   const foot2 = overlay2.children[0].children[2];
   foot2.children[0].click();
   assert.equal(await p2, false);
+});
+
+test("supports 6 themes, size updates, and Web Audio sound toggle", () => {
+  const { doc } = createMockDocument();
+  const modal = createModalManager({ document: doc, theme: "sunset", size: "sm", sound: true });
+  modal.open({ title: "Tone test", tone: "success" });
+  const overlay = doc.body.children[0];
+  const dialog = overlay.children[0];
+  assert.equal(overlay.getAttribute("data-vm-theme"), "sunset");
+  assert.equal(dialog.getAttribute("data-vm-size"), "sm");
+  assert.equal(dialog.getAttribute("data-vm-tone"), "success");
+  assert.equal(modal.setTheme("ocean"), "ocean");
+  assert.equal(modal.setSize("lg"), "lg");
+  assert.equal(modal.setSound(false), false);
+  modal.destroy();
 });

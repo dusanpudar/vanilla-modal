@@ -4,7 +4,7 @@
 
 **Zero-dependency, accessible, CSP-safe modal and confirm dialog library in pure Vanilla JS.**
 
-A lightweight dialog manager featuring frosted-glass surfaces, circular `Tab` focus trapping, automatic focus restoration, Promise-based `confirm()` dialogs, and three CSS-variable themes.
+A lightweight dialog manager featuring frosted-glass surfaces, SVG status icons, circular `Tab` focus trapping, Promise-based `confirm()` dialogs, optional Web Audio chimes, and six built-in CSS themes.
 
 [![CI](https://github.com/dusanpudar/vanilla-modal/actions/workflows/ci.yml/badge.svg)](https://github.com/dusanpudar/vanilla-modal/actions/workflows/ci.yml)
 ![Runtime dependencies: 0](https://img.shields.io/badge/runtime%20dependencies-0-C5F467?labelColor=17191C)
@@ -35,7 +35,8 @@ A lightweight dialog manager featuring frosted-glass surfaces, circular `Tab` fo
 - **CSP and XSS safe:** Writes titles, messages, and button labels exclusively via `textContent` and `createElement()`.
 - **Accessible focus management:** Sets `role="dialog"`, `aria-modal="true"`, `aria-labelledby`, circular `Tab` / `Shift+Tab` focus trapping, `Escape` dismissal, and focus restoration.
 - **Promise-based `confirm()`:** Clean async confirmation flow with `confirmLabel`, `cancelLabel`, and `danger` variants.
-- **Three themes and three sizes:** Supports `graphite`, `midnight`, and `light` themes plus `sm`, `md`, and `lg` widths via CSS custom properties.
+- **Six themes and three sizes:** Supports `graphite`, `midnight`, `light`, `sunset`, `ocean`, and `minimal` themes, `info`/`success`/`warning`/`error` tones with SVG icons, and `sm`, `md`, and `lg` widths.
+- **Optional Web Audio chimes:** Synthesizes subtle dialog tones via `AudioContext` when `sound: true` is enabled, requiring zero audio files.
 - **Triple module packaging:** Builds `ESM`, `CommonJS`, `IIFE`, CSS, and TypeScript `.d.ts` declarations.
 
 ## Tech Stack
