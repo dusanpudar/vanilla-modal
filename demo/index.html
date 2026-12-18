@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>vanilla-modal — Interactive Playground</title>
+  <link rel="stylesheet" href="./vanilla-modal.css">
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(640px 360px at 50% 0%, rgba(197, 244, 103, 0.08), transparent 70%), #17191c;
+      color: #f4f6f8;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .card {
+      width: min(680px, 100%);
+      background: #1e2126;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 18px;
+      padding: 30px;
+      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.42);
+    }
+    .eyebrow { margin: 0 0 8px; font-family: ui-monospace, monospace; font-size: 12px; color: #c5f467; }
+    h1 { margin: 0 0 8px; font-size: 30px; }
+    p { margin: 0 0 20px; color: #9ea8b5; line-height: 1.55; }
+    a { color: #c5f467; text-decoration: none; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+    .btn {
+      font: inherit; font-size: 13.5px; font-weight: 600;
+      padding: 9px 16px; border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #242830; color: #f4f6f8; cursor: pointer;
+    }
+    .btn-accent { background: #c5f467; color: #17191c; border-color: #c5f467; }
+    .status { font-size: 13px; color: #c5f467; min-height: 20px; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <p class="eyebrow">// zero-dependency · focus-trap · csp-safe</p>
+    <h1>vanilla-modal</h1>
+    <p>Accessible frosted-glass modals and Promise-based confirm dialogs in pure Vanilla JS. Built by <a href="https://pudar.me/">Dušan Pudar</a>.</p>
+    <div class="row">
+      <button type="button" class="btn btn-accent" id="btnInfo">Open info modal</button>
+      <button type="button" class="btn" id="btnConfirm">Confirm delete</button>
+      <button type="button" class="btn" id="btnLarge">Large modal</button>
+    </div>
+    <p class="status" id="status"></p>
+  </main>
+  <script src="./vanilla-modal.global.js"></script>
+  <script>
+    const modal = window.VanillaModal.createModalManager({ theme: "graphite" });
+    const status = document.getElementById("status");
+
+    document.getElementById("btnInfo").addEventListener("click", () => {
+      modal.open({
+        title: "Deployment ready",
+        message: "Static assets passed all content, accessibility, and CSP checks.",
+        actions: [{ label: "Got it", kind: "primary" }],
+      });
+    });
+
+    document.getElementById("btnConfirm").addEventListener("click", async () => {
+      const ok = await modal.confirm({
+        title: "Delete webhook?",
+        message: "This action removes the webhook endpoint immediately and cannot be undone.",
+        confirmLabel: "Delete",
+        cancelLabel: "Cancel",
+        danger: true,
+      });
+      status.textContent = ok ? "Confirmed: webhook deleted." : "Canceled.";
+    });
+
+    document.getElementById("btnLarge").addEventListener("click", () => {
+      modal.open({
+        title: "Keyboard & Focus Trap",
+        size: "lg",
+        message: "Press Tab to cycle within this dialog, or press Escape to close and restore focus to the trigger button.",
+        actions: [{ label: "Close", kind: "primary" }],
+      });
+    });
+  </script>
+</body>
+</html>
