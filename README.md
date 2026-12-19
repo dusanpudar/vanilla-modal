@@ -11,7 +11,7 @@ A lightweight dialog manager featuring frosted-glass surfaces, SVG status icons,
 ![Accessibility: Focus Trap + ARIA](https://img.shields.io/badge/a11y-focus%20trap%20%2B%20ARIA-C5F467?labelColor=17191C)
 ![License: MIT](https://img.shields.io/badge/license-MIT-F3F4F2?labelColor=17191C)
 
-[Live Playground](https://dusanpudar.github.io/vanilla-modal/) · [Security Policy](./SECURITY.md) · [Portfolio](https://pudar.me)
+[Live Playground](https://pudar.me/vanilla-modal/) · [Security Policy](./SECURITY.md) · [Portfolio](https://pudar.me)
 
 </div>
 
