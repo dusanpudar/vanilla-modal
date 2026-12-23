@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src=".github/assets/preview.jpg" width="880" alt="vanilla-modal interactive confirmation dialog preview">
+
 # vanilla-modal
 
 **Zero-dependency, accessible, CSP-safe modal and confirm dialog library in pure Vanilla JS.**
