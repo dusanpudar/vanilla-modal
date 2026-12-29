@@ -217,11 +217,12 @@ export function createModalManager(initialOptions = {}) {
         if (!list.length) return;
         const first = list[0];
         const last = list[list.length - 1];
-        if (e.shiftKey && doc.activeElement === first) {
-          e.preventDefault();
+        const idx = list.indexOf(doc.activeElement);
+        if (e.shiftKey && (idx === 0 || idx === -1)) {
+          if (typeof e.preventDefault === "function") e.preventDefault();
           last.focus();
-        } else if (!e.shiftKey && doc.activeElement === last) {
-          e.preventDefault();
+        } else if (!e.shiftKey && (idx === list.length - 1 || idx === -1)) {
+          if (typeof e.preventDefault === "function") e.preventDefault();
           first.focus();
         }
       }

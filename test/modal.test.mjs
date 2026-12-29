@@ -32,6 +32,7 @@ function createMockDocument() {
     }
     addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
     click() { (this.listeners.click || []).forEach((fn) => fn()); }
+    dispatchMousedown(target = this) { (this.listeners.mousedown || []).forEach((fn) => fn({ target })); }
     focus() { doc.activeElement = this; }
     querySelectorAll() {
       const buttons = [];
@@ -58,7 +59,12 @@ function createMockDocument() {
     removeEventListener: (t, fn) => {
       if (docListeners[t]) docListeners[t] = docListeners[t].filter((f) => f !== fn);
     },
-    dispatchKeydown: (key) => { (docListeners.keydown || []).forEach((fn) => fn({ key, stopPropagation: () => {} })); },
+    dispatchKeydown: (key, extra = {}) => {
+      let prevented = false;
+      const evt = { key, stopPropagation: () => {}, preventDefault: () => { prevented = true; }, ...extra };
+      (docListeners.keydown || []).forEach((fn) => fn(evt));
+      return { prevented };
+    },
   };
   return { doc, trigger };
 }
@@ -112,4 +118,64 @@ test("supports 6 themes, size updates, and Web Audio sound toggle", () => {
   assert.equal(modal.setSize("lg"), "lg");
   assert.equal(modal.setSound(false), false);
   modal.destroy();
+});
+
+test("traps Tab/Shift+Tab inside dialog and pulls escaped focus back in", () => {
+  const { doc, trigger } = createMockDocument();
+  const modal = createModalManager({ document: doc });
+
+  modal.open({
+    title: "Focus trap",
+    actions: [{ label: "Cancel" }, { label: "Save", kind: "primary" }],
+  });
+
+  const dialog = doc.body.children[0].children[0];
+  const buttons = dialog.querySelectorAll();
+  assert.equal(buttons.length, 3);
+  const [closeBtn, , saveBtn] = buttons;
+  assert.equal(doc.activeElement, closeBtn);
+
+  // Shift+Tab from first button wraps to last button
+  const r1 = doc.dispatchKeydown("Tab", { shiftKey: true });
+  assert.equal(r1.prevented, true);
+  assert.equal(doc.activeElement, saveBtn);
+
+  // Tab from last button wraps to first button
+  const r2 = doc.dispatchKeydown("Tab");
+  assert.equal(r2.prevented, true);
+  assert.equal(doc.activeElement, closeBtn);
+
+  // If focus escaped outside the dialog, Tab/Shift+Tab returns focus inside
+  doc.activeElement = trigger;
+  doc.dispatchKeydown("Tab");
+  assert.equal(doc.activeElement, closeBtn);
+
+  doc.activeElement = trigger;
+  doc.dispatchKeydown("Tab", { shiftKey: true });
+  assert.equal(doc.activeElement, saveBtn);
+
+  modal.destroy();
+});
+
+test("respects closeOnBackdrop, closeOnEscape, dismissible, and confirm() Escape", async () => {
+  const { doc } = createMockDocument();
+  const modal = createModalManager({ document: doc });
+
+  modal.open({ title: "Locked", dismissible: false, closeOnEscape: false });
+  const overlay = doc.body.children[0];
+  const dialog = overlay.children[0];
+  assert.equal(dialog.querySelectorAll().length, 0);
+
+  doc.dispatchKeydown("Escape");
+  assert.equal(modal.isOpen, true);
+
+  // Clicking inside dialog does not close; clicking backdrop closes
+  overlay.dispatchMousedown(dialog);
+  assert.equal(modal.isOpen, true);
+  overlay.dispatchMousedown(overlay);
+  assert.equal(modal.isOpen, false);
+
+  const confirmed = modal.confirm({ title: "Proceed?" });
+  doc.dispatchKeydown("Escape");
+  assert.equal(await confirmed, false);
 });
