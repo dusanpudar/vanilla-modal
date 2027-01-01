@@ -179,3 +179,66 @@ test("respects closeOnBackdrop, closeOnEscape, dismissible, and confirm() Escape
   doc.dispatchKeydown("Escape");
   assert.equal(await confirmed, false);
 });
+
+test("forwards confirm() onClose, honors closeOnClick: false, and clears leave timers on destroy()", async () => {
+  const { doc } = createMockDocument();
+  const origSetTimeout = globalThis.setTimeout;
+  const origClearTimeout = globalThis.clearTimeout;
+  const activeTimers = new Set();
+  let nextTimerId = 1;
+
+  globalThis.setTimeout = (fn) => {
+    const id = nextTimerId++;
+    activeTimers.add({ id, fn });
+    return id;
+  };
+  globalThis.clearTimeout = (id) => {
+    for (const entry of activeTimers) {
+      if (entry.id === id) activeTimers.delete(entry);
+    }
+  };
+
+  try {
+    const modal = createModalManager({ document: doc });
+
+    const confirmCallbacks = [];
+    const p1 = modal.confirm({
+      title: "Publish?",
+      onClose: (res) => confirmCallbacks.push(res),
+    });
+    const foot1 = doc.body.children[0].children[0].children[2];
+    foot1.children[1].click();
+    assert.equal(await p1, true);
+
+    const p2 = modal.confirm({
+      title: "Dismiss test",
+      onClose: (res) => confirmCallbacks.push(res),
+    });
+    doc.dispatchKeydown("Escape");
+    assert.equal(await p2, false);
+    assert.deepEqual(confirmCallbacks, [true, false]);
+
+    const actionResults = [];
+    modal.open({
+      title: "Custom action",
+      actions: [
+        { label: "Stay", closeOnClick: false, onClick: () => actionResults.push("stayed") },
+        { label: "Save", kind: "primary", value: "saved" },
+      ],
+      onClose: (res) => actionResults.push(res),
+    });
+    const foot3 = doc.body.children[doc.body.children.length - 1].children[0].children[2];
+    foot3.children[0].click();
+    assert.equal(modal.isOpen, true);
+    foot3.children[1].click();
+    assert.equal(modal.isOpen, false);
+    assert.deepEqual(actionResults, ["stayed", "saved"]);
+
+    assert.ok(activeTimers.size > 0);
+    modal.destroy();
+    assert.equal(activeTimers.size, 0);
+  } finally {
+    globalThis.setTimeout = origSetTimeout;
+    globalThis.clearTimeout = origClearTimeout;
+  }
+});

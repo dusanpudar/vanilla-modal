@@ -82,6 +82,7 @@ export function createModalManager(initialOptions = {}) {
 
   let seq = 0;
   let current = null;
+  const leaveTimers = new Set();
 
   function setTheme(theme) {
     if (!VALID_THEMES.has(theme)) return config.theme;
@@ -111,9 +112,11 @@ export function createModalManager(initialOptions = {}) {
     }
     entry.overlay.classList.remove("is-open");
     entry.overlay.classList.add("is-leaving");
-    setTimeout(() => {
+    const leaveTimer = setTimeout(() => {
+      leaveTimers.delete(leaveTimer);
       if (entry.overlay.parentNode) entry.overlay.parentNode.removeChild(entry.overlay);
     }, 200);
+    leaveTimers.add(leaveTimer);
     if (entry.prevFocus && typeof entry.prevFocus.focus === "function") {
       entry.prevFocus.focus();
     }
@@ -272,13 +275,19 @@ export function createModalManager(initialOptions = {}) {
           { label: options.cancelLabel || "Cancel", value: false, onClick: () => done(false) },
           { label: options.confirmLabel || "Confirm", kind: options.danger ? "danger" : "primary", value: true, onClick: () => done(true) },
         ],
-        onClose: (res) => done(res),
+        onClose: (res) => {
+          const confirmed = Boolean(res);
+          done(confirmed);
+          if (typeof options.onClose === "function") options.onClose(confirmed);
+        },
       });
     });
   }
 
   function destroy() {
     close(false);
+    for (const timer of leaveTimers) clearTimeout(timer);
+    leaveTimers.clear();
   }
 
   return {
